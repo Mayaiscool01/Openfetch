@@ -105,6 +105,9 @@ pub struct LogoConfig {
     pub image: Option<String>,
     /// Width of the image logo in terminal columns.
     pub image_width: usize,
+    /// Paint the logo in a pride flag: trans, pride, lesbian, bi, ...
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub flag: Option<String>,
 }
 
 /// Settings of the live full-screen mode (`openfetch --tui`).
@@ -117,6 +120,9 @@ pub struct TuiConfig {
     pub effect: String,
     /// Samples kept for the CPU / network graphs.
     pub history: usize,
+    /// With a pride flag set, paint the panels (bars, graphs, titles,
+    /// arrows) in the flag too, not just the logo.
+    pub flag_panels: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -243,6 +249,7 @@ impl Default for LogoConfig {
             colors: None,
             image: None,
             image_width: 36,
+            flag: None,
         }
     }
 }
@@ -253,6 +260,7 @@ impl Default for TuiConfig {
             interval_ms: 1000,
             effect: "spin".into(),
             history: 60,
+            flag_panels: true,
         }
     }
 }

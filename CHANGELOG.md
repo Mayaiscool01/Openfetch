@@ -6,6 +6,19 @@
   disks, GPU, displays, battery, Homebrew/MacPorts package counts, network,
   light/dark appearance, and a macOS logo.
 - CI now runs on macOS too; releases include macOS binaries.
+- Pride flags: `--flag trans`, `nonbinary` and `genderfluid` (grouped as the
+  trans umbrella), `--flag pride` (alias `lgbtq`), plus lesbian, bi, pan, ace
+  and aro. Every distro logo (block and
+  ASCII, large and compact) and custom text logos are painted in the flag's
+  stripes; second-colour details keep their shape as a shade of the stripe.
+  Set `flag = "..."` under `[logo]` to make it stick; `--flag none` turns it
+  off for one run. `--list-flags` lists them.
+- Mixed flags: `--flag trans+lesbian`, `--flag trans+gay`, ... (up to four);
+  each flag paints a diagonal slice of the logo.
+- `--tui` with a flag paints the dashboard too: usage bars show the flag's
+  stripes, CPU / network graphs and panel titles run through its colours,
+  and the info arrows go down each panel in stripe order. Turn it off with
+  `flag_panels = false` under `[tui]`.
 
 ## 0.4.0
 
@@ -13,6 +26,7 @@
 - Solid block logos for every built-in distro (Debian, Ubuntu, openSUSE and
   Tux join Arch and Fedora), drawn with two coloured pixels per cell.
 - `--noip` / `hide_ip`: hide IP addresses before sharing a screenshot.
+  (--noip may not work with --tui, untested)
 
 ## 0.3.2
 
