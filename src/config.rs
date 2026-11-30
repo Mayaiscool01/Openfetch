@@ -341,25 +341,30 @@ impl Config {
     }
 }
 
-/// Where the configuration lives: `$XDG_CONFIG_HOME` or `~/.config`.
+/// The home folder: `$HOME`, or `%USERPROFILE%` on Windows.
+pub fn home_dir() -> Option<PathBuf> {
+    ["HOME", "USERPROFILE"]
+        .iter()
+        .find_map(|k| std::env::var_os(k).filter(|v| !v.is_empty()))
+        .map(PathBuf::from)
+}
+
+/// Where the configuration lives: `$XDG_CONFIG_HOME` or `~/.config`
+/// (`%USERPROFILE%\.config` on Windows).
 pub fn default_path() -> PathBuf {
     let base = std::env::var_os("XDG_CONFIG_HOME")
         .filter(|v| !v.is_empty())
         .map(PathBuf::from)
-        .or_else(|| {
-            std::env::var_os("HOME")
-                .filter(|v| !v.is_empty())
-                .map(|h| PathBuf::from(h).join(".config"))
-        })
+        .or_else(|| home_dir().map(|h| h.join(".config")))
         .unwrap_or_else(|| PathBuf::from(".config"));
     base.join("openfetch").join("config.toml")
 }
 
-/// Expand a leading `~/` using `$HOME`.
+/// Expand a leading `~/` (or `~\`) using the home folder.
 pub fn expand_tilde(path: &str) -> PathBuf {
-    if path == "~" || path.starts_with("~/") {
-        if let Some(home) = std::env::var_os("HOME") {
-            return Path::new(&home).join(path.trim_start_matches("~").trim_start_matches('/'));
+    if path == "~" || path.starts_with("~/") || path.starts_with("~\\") {
+        if let Some(home) = home_dir() {
+            return home.join(path[1..].trim_start_matches(['/', '\\']));
         }
     }
     PathBuf::from(path)

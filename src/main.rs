@@ -16,6 +16,7 @@ mod storage;
 mod system;
 mod theme;
 mod tui;
+mod windows;
 
 use clap::Parser;
 use cli::Cli;
@@ -28,6 +29,9 @@ use system::{CollectOptions, ModuleKind};
 use theme::ColorDepth;
 
 fn main() {
+    // Old Windows consoles need colour escape codes switched on.
+    #[cfg(windows)]
+    let _ = crossterm::ansi_support::supports_ansi();
     let code = match run() {
         Ok(()) => 0,
         Err(e) if e.contains("Broken pipe") => 0,

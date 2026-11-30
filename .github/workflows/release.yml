@@ -21,7 +21,14 @@ jobs:
           - runner: macos-latest
             target: x86_64-apple-darwin
             cross: true
+          - runner: windows-latest
+            target: x86_64-pc-windows-msvc
+          - runner: windows-11-arm
+            target: aarch64-pc-windows-msvc
     runs-on: ${{ matrix.runner }}
+    defaults:
+      run:
+        shell: bash
     steps:
       - uses: actions/checkout@v4
       - name: Add target
@@ -35,13 +42,27 @@ jobs:
         run: |
           name="openfetch-${GITHUB_REF_NAME}-${{ matrix.target }}"
           mkdir "$name"
-          cp "target/${{ matrix.target }}/release/openfetch" README.md LICENSE NOTICE CHANGELOG.md src/default_config.toml "$name"/
-          tar czf "$name.tar.gz" "$name"
-          shasum -a 256 "$name.tar.gz" > "$name.tar.gz.sha256"
+          cp README.md LICENSE NOTICE CHANGELOG.md src/default_config.toml "$name"/
+          if [[ "${{ matrix.target }}" == *windows* ]]; then
+            cp "target/${{ matrix.target }}/release/openfetch.exe" "$name"/
+            7z a -tzip "$name.zip" "$name" > /dev/null
+            archive="$name.zip"
+          else
+            cp "target/${{ matrix.target }}/release/openfetch" "$name"/
+            tar czf "$name.tar.gz" "$name"
+            archive="$name.tar.gz"
+          fi
+          if command -v sha256sum > /dev/null; then
+            sha256sum "$archive" > "$archive.sha256"
+          else
+            shasum -a 256 "$archive" > "$archive.sha256"
+          fi
       - uses: actions/upload-artifact@v4
         with:
           name: ${{ matrix.target }}
-          path: openfetch-*.tar.gz*
+          path: |
+            openfetch-*.tar.gz*
+            openfetch-*.zip*
 
   publish:
     needs: build

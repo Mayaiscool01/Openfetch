@@ -355,7 +355,7 @@ fn image_can_be_used_as_the_logo() {
 
     let cfg = write_config(
         "image.toml",
-        &format!("[logo]\nimage = \"{img}\"\nimage_width = 12\n"),
+        &format!("[logo]\nimage = '{img}'\nimage_width = 12\n"),
     );
     let out = stdout(&run(&["--config", &cfg]));
     assert!(out.contains('█') && out.contains("Software"), "{out}");

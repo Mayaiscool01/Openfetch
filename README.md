@@ -1,10 +1,10 @@
 <p align="center">
-  <img src="assets/logo.png" alt="OpenFetch logo" width="240">
+  <img src="assets/logos.png" alt="OpenFetch logo" width="240">
 </p>
 
 # OpenFetch
 
-A fast, customisable system info tool for Linux and macOS, written in Rust. Block-art
+A fast, customisable system info tool for Linux, macOS and Windows, written in Rust. Block-art
 distro logos, themes, a live dashboard, animated and image logos.
 
 Think Fastfetch, with more modules, themes you can write yourself, a documented
@@ -87,7 +87,7 @@ Rust 1.75, but recent versions have not been built on a toolchain that old.
 ```sh
 git clone https://github.com/Mayaiscool01/Openfetch openfetch && cd openfetch
 cargo build --release --locked        # binary: target/release/openfetch
-cargo test --locked                   # 135 unit tests + 23 end-to-end tests
+cargo test --locked                   # 152 unit tests + 24 end-to-end tests
 ./target/release/openfetch
 ```
 
@@ -100,15 +100,17 @@ Build dependencies per distro (just a Rust toolchain and a C linker):
 | Fedora | `sudo dnf install cargo gcc` |
 | openSUSE | `sudo zypper install cargo gcc` |
 | macOS | `brew install rust` (plus the Xcode command line tools) |
+| Windows | `winget install Rustlang.Rustup` (rustup offers to install the Visual Studio C++ build tools it needs) |
 | Anywhere | [rustup](https://rustup.rs) |
 
 ## Install
 
-Prebuilt binaries for Linux and macOS (x86_64 and aarch64 / Apple Silicon) are
-attached to each
+Prebuilt binaries for Linux, macOS and Windows (x86_64 and aarch64 / Apple
+Silicon / Windows on ARM) are attached to each
 [release](https://github.com/Mayaiscool01/Openfetch/releases): download the
 archive for your machine, unpack it, and copy `openfetch` somewhere on your
-`PATH` (for example `~/.local/bin`).
+`PATH` (for example `~/.local/bin`). Windows builds are `.zip` files with
+`openfetch.exe` inside.
 
 From source:
 macOS/OSX install:
@@ -119,6 +121,14 @@ cd Openfetch
 cargo build --release --locked
 ./target/release/openfetch
 ```
+Windows install (PowerShell, from the source folder):
+```powershell
+cargo install --path . --locked                 # to %USERPROFILE%\.cargo\bin
+openfetch
+```
+Windows Terminal is recommended: the block logos and colours need a terminal
+with truecolor support, which the old console window only partly has.
+
 Linux install:
 ```sh
 cargo install --path . --locked                 # to ~/.cargo/bin
@@ -133,6 +143,10 @@ Then create your config:
 ```sh
 openfetch --init-config      # writes ~/.config/openfetch/config.toml
 ```
+
+On Windows the file is `%USERPROFILE%\.config\openfetch\config.toml`. Write
+Windows paths in the config with single quotes (`image = 'C:\Pictures\me.png'`),
+because backslashes inside double quotes are escape characters in TOML.
 
 ## Packaging
 
@@ -345,6 +359,7 @@ src/
   network.rs    interfaces, default route, local IP
   desktop.rs    DE, WM / compositor, display resolution
   macos.rs      macOS probes (sw_vers, system_profiler, pmset, ioreg, route)
+  windows.rs    Windows probes (registry via reg, route, PowerShell CIM)
   logo.rs       logos (ASCII + block), colour markers, distro detection
   animation.rs  effects (incl. spin), GIF/custom frames, ratatui inline renderer
   bitmap.rs     image/GIF decoding, half-block pixel rendering
@@ -377,6 +392,18 @@ Peak memory is roughly 14 MiB and the binary is about 2.3 MB. No background proc
   macOS lets it run.
 - The macOS logo is the command-key symbol (⌘), not Apple's logo. Use
   `--image` if you want a different picture.
+- **Windows** support is new in 0.5.0, and like macOS it is built and tested
+  automatically on GitHub's (virtual, screenless) Windows machines but has not
+  been run on a real PC yet. OS name, build, host, motherboard, BIOS, GPU and
+  locale come from the registry (fast). Resolution and battery come from
+  PowerShell (`Win32_VideoController`, `Win32_Battery`), which takes around
+  half a second to start, so remove those modules for a faster start. Shell
+  and terminal are found by walking up the process tree. Packages count Scoop
+  and Chocolatey (not winget, which is too slow to ask). Not available on
+  Windows: load average, init system, CPU temperature, icon/cursor/font
+  themes. Resolution is the primary mode of each graphics adapter, not every
+  monitor.
+- The Windows logo is an app window with a `>_` prompt, not Microsoft's logo.
 
 - **Resolution** is the connector's preferred DRM mode, not the scaled logical
   resolution. The refresh rate and monitor name come from the EDID's preferred

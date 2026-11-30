@@ -278,6 +278,9 @@ pub fn host_model() -> Option<String> {
     if cfg!(target_os = "macos") {
         return crate::macos::host_model();
     }
+    if cfg!(windows) {
+        return crate::windows::host_model();
+    }
     let name = dmi("product_name");
     let version = dmi("product_version");
     let vendor = dmi("sys_vendor").unwrap_or_default();
@@ -300,6 +303,9 @@ pub fn motherboard() -> Option<String> {
     if cfg!(target_os = "macos") {
         return None; // Macs have no separately named board
     }
+    if cfg!(windows) {
+        return crate::windows::motherboard();
+    }
     match (dmi("board_vendor"), dmi("board_name")) {
         (Some(v), Some(n)) => Some(format!("{v} {n}")),
         (None, Some(n)) => Some(n),
@@ -310,6 +316,9 @@ pub fn motherboard() -> Option<String> {
 pub fn firmware() -> Option<Firmware> {
     if cfg!(target_os = "macos") {
         return crate::macos::firmware();
+    }
+    if cfg!(windows) {
+        return crate::windows::firmware();
     }
     let efi = Path::new("/sys/firmware/efi").exists();
     let vendor = dmi("bios_vendor");
@@ -351,6 +360,9 @@ pub fn estimate_minutes(status: &str, now: f64, full: f64, rate: f64) -> Option<
 pub fn batteries() -> Vec<BatteryInfo> {
     if cfg!(target_os = "macos") {
         return crate::macos::batteries();
+    }
+    if cfg!(windows) {
+        return crate::windows::batteries();
     }
     let Ok(dir) = fs::read_dir("/sys/class/power_supply") else {
         return Vec::new();
@@ -464,10 +476,12 @@ pub fn collect(wanted: &HashSet<ModuleKind>, opts: &CollectOptions) -> SystemInf
         info.desktop = Some(desktop::detect(&env));
     }
     if w(Theme) || w(Icons) || w(Cursor) || w(Font) {
-        let home = std::path::PathBuf::from(env("HOME").unwrap_or_default());
+        let home = crate::config::home_dir().unwrap_or_default();
         let de = info.desktop.as_ref().and_then(|d| d.de.clone());
         info.appearance = Some(if cfg!(target_os = "macos") {
             crate::macos::appearance()
+        } else if cfg!(windows) {
+            crate::windows::appearance()
         } else {
             desktop::detect_appearance(&home, de.as_deref())
         });

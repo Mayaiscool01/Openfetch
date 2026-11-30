@@ -114,6 +114,9 @@ pub fn detect() -> Vec<GpuInfo> {
     if cfg!(target_os = "macos") {
         return crate::macos::gpus();
     }
+    if cfg!(windows) {
+        return crate::windows::gpus();
+    }
     let pci_ids = PCI_IDS.iter().find_map(|p| fs::read_to_string(p).ok());
     let mut gpus: Vec<GpuInfo> = Vec::new();
     let Ok(entries) = fs::read_dir("/sys/class/drm") else {

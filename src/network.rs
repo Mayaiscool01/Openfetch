@@ -27,9 +27,30 @@ pub fn is_virtual(name: &str) -> bool {
     name == "lo"
         || name == "lo0"
         || [
-            "veth", "docker", "br-", "virbr", "vnet", "cni", "flannel", "podman",
+            "veth",
+            "docker",
+            "br-",
+            "virbr",
+            "vnet",
+            "cni",
+            "flannel",
+            "podman",
             // macOS tunnels and internal links
-            "utun", "awdl", "llw", "gif", "stf", "anpi", "ap1", "bridge",
+            "utun",
+            "awdl",
+            "llw",
+            "gif",
+            "stf",
+            "anpi",
+            "ap1",
+            "bridge",
+            // Windows loopback, Hyper-V/WSL switches, tunnels, Wi-Fi Direct
+            "Loopback Pseudo",
+            "vEthernet",
+            "isatap",
+            "Teredo",
+            "Local Area Connection*",
+            "Bluetooth Network",
         ]
         .iter()
         .any(|p| name.starts_with(p))
@@ -88,6 +109,14 @@ pub fn detect() -> NetworkInfo {
 
     let default_route = if cfg!(target_os = "macos") {
         crate::macos::default_interface()
+    } else if cfg!(windows) {
+        // `route` names the interface by its address, not its name.
+        crate::windows::default_route_ip().and_then(|ip| {
+            interfaces
+                .iter()
+                .find(|i| i.addresses.iter().any(|a| a.split('/').next() == Some(&ip)))
+                .map(|i| i.name.clone())
+        })
     } else {
         fs::read_to_string("/proc/net/route")
             .ok()
@@ -129,7 +158,17 @@ mod tests {
     #[test]
     fn hides_virtual_interfaces() {
         for v in [
-            "lo", "lo0", "veth1234", "docker0", "br-abc", "virbr0", "utun3", "awdl0",
+            "lo",
+            "lo0",
+            "veth1234",
+            "docker0",
+            "br-abc",
+            "virbr0",
+            "utun3",
+            "awdl0",
+            "Loopback Pseudo-Interface 1",
+            "vEthernet (WSL)",
+            "Local Area Connection* 10",
         ] {
             assert!(is_virtual(v), "{v}");
         }
@@ -141,6 +180,8 @@ mod tests {
             "tailscale0",
             "en0",
             "en1",
+            "Ethernet",
+            "Wi-Fi",
         ] {
             assert!(!is_virtual(r), "{r}");
         }

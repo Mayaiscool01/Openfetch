@@ -5,7 +5,16 @@
 - macOS support: OS version and name, host model, firmware, CPU, memory,
   disks, GPU, displays, battery, Homebrew/MacPorts package counts, network,
   light/dark appearance, and a macOS logo.
-- CI now runs on macOS too; releases include macOS binaries.
+- Windows support: OS edition and version (Windows 11 named correctly), NT
+  build, host, motherboard, BIOS / UEFI and Secure Boot, GPU, displays,
+  battery, Scoop/Chocolatey package counts, shell and terminal (PowerShell,
+  Command Prompt, Windows Terminal, ...), network, locale, light/dark mode,
+  and a Windows logo (an app window with a prompt).
+- Config on Windows lives in `%USERPROFILE%\.config\openfetch\config.toml`;
+  `~` in config paths expands to `%USERPROFILE%` when `HOME` is not set.
+- CI now runs on macOS and Windows too; releases include macOS binaries and
+  Windows `.zip` files (x86_64 and ARM64).
+- README logo image fixed (it pointed at the old `assets/logo.png`).
 - Pride flags: `--flag trans`, `nonbinary` and `genderfluid` (grouped as the
   trans umbrella), `--flag pride` (alias `lgbtq`), plus lesbian, bi, pan, ace
   and aro. Every distro logo (block and

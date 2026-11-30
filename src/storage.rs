@@ -34,6 +34,8 @@ pub fn is_real_fs(fs: &str) -> bool {
             | "exfat"
             | "ntfs"
             | "ntfs3"
+            | "refs"
+            | "fat32"
             | "fuseblk"
             | "apfs"
             | "hfsplus"

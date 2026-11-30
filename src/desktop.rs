@@ -167,6 +167,13 @@ pub fn detect(get: Env) -> DesktopInfo {
             session_type: None,
         };
     }
+    if cfg!(windows) {
+        return DesktopInfo {
+            de: crate::windows::desktop_name(),
+            wm: Some("Desktop Window Manager".to_string()),
+            session_type: None,
+        };
+    }
     let de = detect_de(get);
     let wm = detect_wm(get, de.as_deref());
     let session_type = nonempty(get, "XDG_SESSION_TYPE").map(|t| match t.as_str() {
@@ -203,6 +210,9 @@ fn connector_name(dir: &str) -> Option<&str> {
 pub fn displays() -> Vec<Display> {
     if cfg!(target_os = "macos") {
         return crate::macos::displays();
+    }
+    if cfg!(windows) {
+        return crate::windows::displays();
     }
     let mut out = Vec::new();
     if let Ok(dir) = fs::read_dir("/sys/class/drm") {

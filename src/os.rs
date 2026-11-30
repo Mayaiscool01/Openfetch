@@ -90,6 +90,9 @@ pub fn detect_os() -> OsRelease {
     if cfg!(target_os = "macos") {
         return crate::macos::os_release();
     }
+    if cfg!(windows) {
+        return crate::windows::os_release();
+    }
     for p in ["/etc/os-release", "/usr/lib/os-release"] {
         if let Ok(text) = fs::read_to_string(p) {
             return parse_os_release(&text);
@@ -108,6 +111,8 @@ fn read_trim(path: impl AsRef<Path>) -> Option<String> {
 /// Kernel name shown before its version.
 pub const KERNEL_NAME: &str = if cfg!(target_os = "macos") {
     "Darwin"
+} else if cfg!(windows) {
+    "WIN32_NT"
 } else {
     "Linux"
 };
@@ -115,6 +120,9 @@ pub const KERNEL_NAME: &str = if cfg!(target_os = "macos") {
 pub fn kernel() -> Option<String> {
     if cfg!(target_os = "macos") {
         return sysinfo::System::kernel_version();
+    }
+    if cfg!(windows) {
+        return crate::windows::kernel();
     }
     read_trim("/proc/sys/kernel/osrelease")
 }
@@ -128,17 +136,19 @@ pub fn hostname() -> Option<String> {
     read_trim("/proc/sys/kernel/hostname")
         .or_else(|| read_trim("/etc/hostname"))
         .or_else(|| env::var("HOSTNAME").ok().filter(|h| !h.is_empty()))
+        .or_else(|| env::var("COMPUTERNAME").ok().filter(|h| !h.is_empty()))
 }
 
 pub fn username() -> Option<String> {
     env::var("USER")
         .ok()
         .or_else(|| env::var("LOGNAME").ok())
+        .or_else(|| env::var("USERNAME").ok())
         .filter(|u| !u.is_empty())
 }
 
 pub fn uptime_seconds() -> Option<u64> {
-    if cfg!(target_os = "macos") {
+    if cfg!(any(target_os = "macos", windows)) {
         return Some(sysinfo::System::uptime());
     }
     let text = fs::read_to_string("/proc/uptime").ok()?;
@@ -148,8 +158,15 @@ pub fn uptime_seconds() -> Option<u64> {
 
 /// Name of the login shell (`$SHELL`), without its path.
 pub fn shell() -> Option<String> {
-    let s = env::var("SHELL").ok()?;
-    let base = s.rsplit('/').next().unwrap_or(&s).to_string();
+    let Some(s) = env::var("SHELL").ok().filter(|s| !s.is_empty()) else {
+        return if cfg!(windows) {
+            crate::windows::shell()
+        } else {
+            None
+        };
+    };
+    let base = s.rsplit(['/', '\\']).next().unwrap_or(&s);
+    let base = base.strip_suffix(".exe").unwrap_or(base).to_string();
     (!base.is_empty()).then_some(base)
 }
 
@@ -176,7 +193,9 @@ pub fn shell_with_version() -> Option<String> {
     if !["bash", "zsh", "fish", "nu"].contains(&name.as_str()) {
         return Some(name);
     }
-    let path = env::var("SHELL").ok()?;
+    let Some(path) = env::var("SHELL").ok().filter(|p| !p.is_empty()) else {
+        return Some(name);
+    };
     let version =
         command_lines(&path, &["--version"]).and_then(|l| parse_shell_version(&l.join("\n")));
     Some(match version {
@@ -187,6 +206,9 @@ pub fn shell_with_version() -> Option<String> {
 
 /// 1, 5 and 15 minute load averages.
 pub fn load_average() -> Option<[f32; 3]> {
+    if cfg!(windows) {
+        return None; // Windows has no load average
+    }
     if cfg!(target_os = "macos") {
         let l = sysinfo::System::load_average();
         return Some([l.one as f32, l.five as f32, l.fifteen as f32]);
@@ -203,6 +225,9 @@ pub fn parse_loadavg(text: &str) -> Option<[f32; 3]> {
 pub fn process_count() -> Option<usize> {
     if cfg!(target_os = "macos") {
         return crate::macos::process_count();
+    }
+    if cfg!(windows) {
+        return crate::windows::process_count();
     }
     let n = fs::read_dir("/proc")
         .ok()?
@@ -221,6 +246,9 @@ pub fn init_system() -> Option<String> {
     if cfg!(target_os = "macos") {
         return Some("launchd".to_string());
     }
+    if cfg!(windows) {
+        return None;
+    }
     read_trim("/proc/1/comm")
 }
 
@@ -228,6 +256,13 @@ pub fn locale() -> Option<String> {
     ["LC_ALL", "LC_MESSAGES", "LANG"]
         .iter()
         .find_map(|k| env::var(k).ok().filter(|v| !v.is_empty()))
+        .or_else(|| {
+            if cfg!(windows) {
+                crate::windows::locale()
+            } else {
+                None
+            }
+        })
 }
 
 // ---------------------------------------------------------------- terminal
@@ -315,6 +350,11 @@ pub fn terminal() -> Option<String> {
             return Some(name.to_string());
         }
     }
+    if cfg!(windows) {
+        if let Some(t) = crate::windows::terminal() {
+            return Some(t);
+        }
+    }
     // Walk up the process tree looking for a known terminal emulator.
     let mut pid = std::process::id();
     for _ in 0..12 {
@@ -387,6 +427,9 @@ fn command_lines(cmd: &str, args: &[&str]) -> Option<Vec<String>> {
 pub fn packages() -> Vec<PackageCount> {
     if cfg!(target_os = "macos") {
         return crate::macos::packages();
+    }
+    if cfg!(windows) {
+        return crate::windows::packages();
     }
     let mut out = Vec::new();
     let mut add = |manager: &str, count: usize| {
