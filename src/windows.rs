@@ -353,7 +353,12 @@ pub fn firmware_from(
     let vendor = bios_value(bios, "BIOSVendor");
     let version = bios_value(bios, "BIOSVersion");
     let date = bios_value(bios, "BIOSReleaseDate");
-    let uefi = fw_type == Some("2");
+    // `PEFirmwareType` is missing on some systems; the Secure Boot state value
+    // only exists on UEFI machines, so it decides then.
+    let uefi = match fw_type {
+        Some(t) => t == "2",
+        None => secure.is_some(),
+    };
     if vendor.is_none() && version.is_none() && fw_type.is_none() {
         return None;
     }
@@ -618,6 +623,12 @@ mod tests {
             firmware_from(&desktop, Some("1"), None).unwrap().mode,
             "BIOS"
         );
+        let no_type = firmware_from(&desktop, None, Some("0")).unwrap();
+        assert_eq!(
+            (no_type.mode.as_str(), no_type.secure_boot),
+            ("UEFI", Some(false))
+        );
+        assert_eq!(firmware_from(&desktop, None, None).unwrap().mode, "BIOS");
         assert!(firmware_from(&RegValues::new(), None, None).is_none());
 
         let mut laptop = RegValues::new();
