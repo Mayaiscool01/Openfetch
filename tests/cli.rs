@@ -105,6 +105,8 @@ fn section_titles_and_modules_are_configurable() {
     assert!(out.contains("╭─ My Box ─"), "{out}");
     let kernel = if cfg!(target_os = "macos") {
         "Darwin"
+    } else if cfg!(windows) {
+        "WIN32_NT"
     } else {
         "Linux"
     };
