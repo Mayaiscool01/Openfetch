@@ -38,3 +38,92 @@ jobs:
           cargo run --locked -q -- --json > full.json
           py=$(command -v python3 || command -v python)
           "$py" -c "import json; n=json.load(open('full.json'))['network']; print('primary:', n['primary'], '| local ip found:', bool(n['local_ip']), '| interfaces:', [(i['name'], i['up'], len(i['addresses'])) for i in n['interfaces']])"
+
+  # Packages the binary exactly like release.yml, serves it over local HTTP
+  # and runs the real installers against it, so install.sh / install.ps1
+  # are tested on every platform before a release is ever tagged.
+  install:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: bash
+    env:
+      V: v0.0.0-ci
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build
+        run: cargo build --release --locked
+      - name: Package like a release
+        run: |
+          target=$(rustc -vV | sed -n 's/host: //p')
+          name="openfetch-$V-$target"
+          mkdir -p "rel/$V/$name"
+          cp README.md LICENSE NOTICE CHANGELOG.md src/default_config.toml "rel/$V/$name"/
+          cd "rel/$V"
+          if [[ "$target" == *windows* ]]; then
+            cp ../../target/release/openfetch.exe "$name"/
+            pwsh -NoProfile -Command "Compress-Archive -Path '$name' -DestinationPath '$name.zip'"
+            archive="$name.zip"
+          else
+            cp ../../target/release/openfetch "$name"/
+            tar czf "$name.tar.gz" "$name"
+            archive="$name.tar.gz"
+          fi
+          if command -v sha256sum > /dev/null; then sha256sum "$archive" > "$archive.sha256"; else shasum -a 256 "$archive" > "$archive.sha256"; fi
+          ls -l
+      - name: Serve the fake release (Linux and macOS)
+        if: runner.os != 'Windows'
+        run: |
+          cd rel && nohup python3 -m http.server 8765 > /dev/null 2>&1 &
+          for i in 1 2 3 4 5 6 7 8 9 10; do curl -fsS http://127.0.0.1:8765/ > /dev/null && break; sleep 1; done
+      - name: Serve the fake release (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          Start-Process python -ArgumentList '-m', 'http.server', '8765' -WorkingDirectory rel -WindowStyle Hidden
+          foreach ($i in 1..10) {
+            try { Invoke-WebRequest -UseBasicParsing http://127.0.0.1:8765/ | Out-Null; break } catch { Start-Sleep 1 }
+          }
+      - name: install.sh
+        if: runner.os != 'Windows'
+        run: |
+          export OPENFETCH_DOWNLOAD_BASE=http://127.0.0.1:8765
+          sh install.sh --version "$V" --dir "$PWD/bin"
+          "$PWD/bin/openfetch" --version
+          "$PWD/bin/openfetch" --noip --compact --ascii
+          sh install.sh --uninstall --dir "$PWD/bin"
+          test ! -e "$PWD/bin/openfetch"
+      - name: install.ps1 (PowerShell 7)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $env:OPENFETCH_DOWNLOAD_BASE = 'http://127.0.0.1:8765'
+          $env:OPENFETCH_VERSION = $env:V
+          $env:OPENFETCH_INSTALL_DIR = "$PWD\bin7"
+          ./install.ps1
+          & "$PWD\bin7\openfetch.exe" --version
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          $env:OPENFETCH_UNINSTALL = '1'
+          ./install.ps1
+          if (Test-Path "$PWD\bin7\openfetch.exe") { throw 'uninstall left the exe behind' }
+      - name: install.ps1 (Windows PowerShell 5.1)
+        if: runner.os == 'Windows'
+        shell: powershell
+        run: |
+          $env:OPENFETCH_DOWNLOAD_BASE = 'http://127.0.0.1:8765'
+          $env:OPENFETCH_VERSION = $env:V
+          $env:OPENFETCH_INSTALL_DIR = "$PWD\bin5"
+          ./install.ps1
+          & "$PWD\bin5\openfetch.exe" --version
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+      - name: make install (Linux and macOS)
+        if: runner.os != 'Windows'
+        run: |
+          make install DESTDIR="$PWD/stage" PREFIX=/usr
+          "$PWD/stage/usr/bin/openfetch" --version
+          make uninstall DESTDIR="$PWD/stage" PREFIX=/usr
+          test ! -e "$PWD/stage/usr/bin/openfetch"

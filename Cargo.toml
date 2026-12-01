@@ -9,7 +9,7 @@ readme = "README.md"
 repository = "https://github.com/Mayaiscool01/Openfetch"
 keywords = ["system-information", "fetch", "tui", "linux", "neofetch"]
 categories = ["command-line-utilities"]
-exclude = [".github/", "scripts/", "packaging/", "assets/"]
+exclude = [".github/", "scripts/", "packaging/", "assets/", "install.sh", "install.ps1"]
 
 [dependencies]
 clap = { version = "4.4", features = ["derive"] }
@@ -36,6 +36,7 @@ assets = [
     ["target/release/openfetch", "usr/bin/", "755"],
     ["src/default_config.toml", "usr/share/openfetch/config.toml", "644"],
     ["LICENSE", "usr/share/doc/openfetch/copyright", "644"],
+    ["NOTICE", "usr/share/doc/openfetch/NOTICE", "644"],
 ]
 
 
@@ -44,4 +45,5 @@ assets = [
     { source = "target/release/openfetch", dest = "/usr/bin/openfetch", mode = "755" },
     { source = "src/default_config.toml", dest = "/usr/share/openfetch/config.toml", mode = "644" },
     { source = "LICENSE", dest = "/usr/share/licenses/openfetch/LICENSE", mode = "644", doc = true },
+    { source = "NOTICE", dest = "/usr/share/licenses/openfetch/NOTICE", mode = "644", doc = true },
 ]

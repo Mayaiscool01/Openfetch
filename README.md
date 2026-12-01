@@ -105,40 +105,73 @@ Build dependencies per distro (just a Rust toolchain and a C linker):
 
 ## Install
 
-Prebuilt binaries for Linux, macOS and Windows (x86_64 and aarch64 / Apple
-Silicon / Windows on ARM) are attached to each
-[release](https://github.com/Mayaiscool01/Openfetch/releases): download the
-archive for your machine, unpack it, and copy `openfetch` somewhere on your
-`PATH` (for example `~/.local/bin`). Windows builds are `.zip` files with
-`openfetch.exe` inside.
+### Quick install (prebuilt binary)
 
-From source:
-macOS/OSX install:
+Linux and macOS (installs to `~/.local/bin`, no root needed):
+
 ```sh
-brew install rust
-git clone -b macos-port https://github.com/Mayaiscool01/Openfetch
-cd Openfetch
-cargo build --release --locked
-./target/release/openfetch
+curl -fsSL https://raw.githubusercontent.com/Mayaiscool01/Openfetch/main/install.sh | sh
 ```
-Windows install (PowerShell, from the source folder):
+
+Windows (PowerShell; installs to `%LOCALAPPDATA%\Programs\openfetch` and adds
+it to your user `PATH`):
+
 ```powershell
-cargo install --path . --locked                 # to %USERPROFILE%\.cargo\bin
-openfetch
+irm https://raw.githubusercontent.com/Mayaiscool01/Openfetch/main/install.ps1 | iex
 ```
-Windows Terminal is recommended: the block logos and colours need a terminal
-with truecolor support, which the old console window only partly has.
 
-Linux install:
+The installers pick the right build for your machine (x86_64 or
+ARM64 / Apple Silicon / Windows on ARM), download it from the
+[latest release](https://github.com/Mayaiscool01/Openfetch/releases/latest)
+and check its SHA-256 before installing. On a machine with no prebuilt binary
+(musl distros like Alpine, other CPUs) `install.sh` builds from source with
+`cargo` instead.
+
+Options for `install.sh` (pass them after `sh -s --`):
+
 ```sh
-cargo install --path . --locked                 # to ~/.cargo/bin
-# or system-wide
-sudo make install                               # PREFIX=/usr/local by default
-sudo make install PREFIX=/usr
-sudo make uninstall
+curl -fsSL https://raw.githubusercontent.com/Mayaiscool01/Openfetch/main/install.sh | sh -s -- --version v0.5.0
+curl -fsSL https://raw.githubusercontent.com/Mayaiscool01/Openfetch/main/install.sh | sh -s -- --dir /usr/local/bin   # needs sudo sh
+curl -fsSL https://raw.githubusercontent.com/Mayaiscool01/Openfetch/main/install.sh | sh -s -- --source               # build with cargo
+curl -fsSL https://raw.githubusercontent.com/Mayaiscool01/Openfetch/main/install.sh | sh -s -- --uninstall
 ```
 
-Then create your config:
+On Windows, set `$env:OPENFETCH_VERSION`, `$env:OPENFETCH_INSTALL_DIR` or
+`$env:OPENFETCH_UNINSTALL = "1"` before running the one-liner.
+
+Prefer to do it by hand? Download the archive for your machine from the
+[releases page](https://github.com/Mayaiscool01/Openfetch/releases), unpack it
+and copy `openfetch` (or `openfetch.exe`) somewhere on your `PATH`.
+
+### From source
+
+You need Rust (see [Build](#build) for per-distro packages).
+
+Any OS, with cargo (installs to `~/.cargo/bin`, or `%USERPROFILE%\.cargo\bin` on Windows):
+
+```sh
+cargo install --locked --git https://github.com/Mayaiscool01/Openfetch openfetch
+# or from a checkout:
+cargo install --locked --path .
+```
+
+Linux and macOS, system-wide with `make` (build as yourself, install as root):
+
+```sh
+make                                  # builds target/release/openfetch
+sudo make install                     # PREFIX=/usr/local by default
+sudo make install PREFIX=/usr         # for distro-style paths (Linux)
+sudo make uninstall                   # same PREFIX you installed with
+```
+
+`make install` never runs cargo, so it will not try to build as root.
+
+Windows Terminal is recommended on Windows: the block logos and colours need a
+terminal with truecolor support, which the old console window only partly has.
+
+### After installing
+
+Create your config:
 
 ```sh
 openfetch --init-config      # writes ~/.config/openfetch/config.toml
@@ -153,8 +186,8 @@ because backslashes inside double quotes are escape characters in TOML.
 | Target | How |
 | --- | --- |
 | Debian / Ubuntu `.deb` | `cargo install cargo-deb && cargo deb` |
-| Fedora / openSUSE `.rpm` | `cargo install cargo-generate-rpm && cargo build --release && cargo generate-rpm` or `rpmbuild -ba packaging/openfetch.spec` |
-| Arch | copy `packaging/PKGBUILD`, adjust `url`, run `makepkg -si` |
+| Fedora / openSUSE `.rpm` | `cargo install cargo-generate-rpm && cargo build --release && cargo generate-rpm` or `spectool -g -R packaging/openfetch.spec && rpmbuild -ba packaging/openfetch.spec` (needs a published `v` tag) |
+| Arch | copy `packaging/PKGBUILD` into an empty folder and run `makepkg -si` (needs a published `v` tag) |
 | Generic | `make install DESTDIR=/tmp/pkg PREFIX=/usr` |
 
 The binary links only against libc, libm and libgcc, and nothing in it depends

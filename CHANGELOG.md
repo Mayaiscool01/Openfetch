@@ -2,6 +2,17 @@
 
 ## 0.5.0
 
+- One-line installers: `install.sh` (Linux, macOS) and `install.ps1`
+  (Windows) download the right prebuilt binary from the latest release,
+  verify its SHA-256 and install it without root; `--uninstall` removes it.
+  `install.sh` builds from source with cargo where no binary fits.
+- `make install` works on macOS (no GNU-only `install -D`) and no longer runs
+  cargo, so `sudo make install` cannot build as root. It installs `NOTICE`.
+- Fixed the Arch `PKGBUILD` and RPM spec, which looked for the wrong folder
+  inside GitHub's tarball; packages now ship `NOTICE` too.
+- Release Windows zips are made with `Compress-Archive` (7-Zip is not on every
+  ARM runner); CI now tests both installers and `make install` on Linux,
+  macOS and Windows.
 - macOS support: OS version and name, host model, firmware, CPU, memory,
   disks, GPU, displays, battery, Homebrew/MacPorts package counts, network,
   light/dark appearance, and a macOS logo.

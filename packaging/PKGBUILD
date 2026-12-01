@@ -10,26 +10,30 @@ depends=('gcc-libs')
 makedepends=('cargo')
 source=("$pkgname-$pkgver.tar.gz::$url/archive/refs/tags/v$pkgver.tar.gz")
 sha256sums=('SKIP')
+# GitHub names the folder inside the tarball after the repo (capital O)
+# and drops the leading v from the tag.
+_srcdir="Openfetch-$pkgver"
 
 prepare() {
-  cd "$pkgname-$pkgver"
+  cd "$_srcdir"
   cargo fetch --locked --target "$(rustc -vV | sed -n 's/host: //p')"
 }
 
 build() {
-  cd "$pkgname-$pkgver"
+  cd "$_srcdir"
   export RUSTUP_TOOLCHAIN=stable CARGO_TARGET_DIR=target
   cargo build --frozen --release
 }
 
 check() {
-  cd "$pkgname-$pkgver"
+  cd "$_srcdir"
   cargo test --frozen
 }
 
 package() {
-  cd "$pkgname-$pkgver"
+  cd "$_srcdir"
   install -Dm755 target/release/openfetch "$pkgdir/usr/bin/openfetch"
   install -Dm644 src/default_config.toml "$pkgdir/usr/share/openfetch/config.toml"
   install -Dm644 LICENSE "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
+  install -Dm644 NOTICE "$pkgdir/usr/share/licenses/$pkgname/NOTICE"
 }
