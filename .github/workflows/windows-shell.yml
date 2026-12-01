@@ -1,0 +1,40 @@
+name: Windows shell
+
+# Opens an SSH session into one of GitHub's Windows machines with OpenFetch
+# already built, for trying it on real Windows. Start it from the Actions tab
+# ("Run workflow"), then copy the `ssh ...` line from the log. Only the GitHub
+# accounts listed in `users` can connect, using their GitHub SSH keys.
+# Type `touch continue` in the session (or cancel the run) to end it.
+
+on:
+  workflow_dispatch:
+    inputs:
+      machine:
+        description: Windows machine
+        type: choice
+        options: [windows-latest, windows-11-arm]
+        default: windows-latest
+      ref:
+        description: Branch to build
+        default: macos-port
+      users:
+        description: GitHub accounts allowed to connect
+        default: Mayaiscool01
+
+jobs:
+  shell:
+    runs-on: ${{ inputs.machine }}
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref }}
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Build and install OpenFetch
+        shell: bash
+        run: |
+          cargo install --path . --locked
+          openfetch --version
+      - uses: mxschmitt/action-tmate@v3
+        with:
+          limit-access-to-users: ${{ inputs.users }}
